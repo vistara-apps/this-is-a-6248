@@ -7,28 +7,30 @@ export default {
   theme: {
     extend: {
       colors: {
-        background: 'hsl(220, 20%, 10%)',
+        bg: 'hsl(220, 20%, 10%)',
         surface: 'hsl(220, 20%, 15%)',
         primary: 'hsl(220, 80%, 50%)',
         accent: 'hsl(30, 80%, 50%)',
         muted: 'hsl(220, 20%, 40%)',
-        'muted-foreground': 'hsl(220, 20%, 60%)',
-        foreground: 'hsl(220, 20%, 90%)',
-        border: 'hsl(220, 20%, 20%)',
+        'text-primary': 'hsl(220, 20%, 90%)',
+        'text-muted': 'hsl(220, 20%, 70%)',
       },
       borderRadius: {
-        lg: '12px',
-        md: '8px',
-        sm: '4px',
+        'sm': '4px',
+        'md': '8px',
+        'lg': '12px',
       },
       spacing: {
-        'lg': '24px',
-        'md': '16px',
         'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
       },
       boxShadow: {
         'card': '0 4px 10px hsla(220, 20%, 10%, 0.2)',
       },
+      animation: {
+        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+      }
     },
   },
   plugins: [],

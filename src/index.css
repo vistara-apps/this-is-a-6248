@@ -3,75 +3,49 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
-    --background: 220 20% 10%;
-    --surface: 220 20% 15%;
-    --primary: 220 80% 50%;
-    --accent: 30 80% 50%;
-    --muted: 220 20% 40%;
-    --muted-foreground: 220 20% 60%;
-    --foreground: 220 20% 90%;
-    --border: 220 20% 20%;
-  }
-
   * {
-    border-color: hsl(var(--border));
+    border-color: hsl(220, 20%, 25%);
   }
-
+  
   body {
-    background-color: hsl(var(--background));
-    color: hsl(var(--foreground));
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
-    line-height: 1.75;
+    background-color: hsl(220, 20%, 10%);
+    color: hsl(220, 20%, 90%);
   }
 }
 
 @layer components {
   .card {
-    background-color: hsl(var(--surface));
-    border: 1px solid hsl(var(--border));
+    background-color: hsl(220, 20%, 15%);
+    border: 1px solid hsl(220, 20%, 25%);
     border-radius: 12px;
-    padding: 24px;
     box-shadow: 0 4px 10px hsla(220, 20%, 10%, 0.2);
   }
-
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 8px 16px;
-    border-radius: 8px;
-    font-weight: 500;
-    transition: all 200ms ease-in-out;
-    cursor: pointer;
-    border: none;
-  }
-
+  
   .btn-primary {
-    background-color: hsl(var(--primary));
+    background-color: hsl(220, 80%, 50%);
     color: white;
+    border-radius: 8px;
+    padding: 12px 24px;
+    font-weight: 600;
+    transition: all 200ms ease-in-out;
   }
-
+  
   .btn-primary:hover {
     background-color: hsl(220, 80%, 45%);
+    transform: translateY(-1px);
   }
-
+  
   .btn-accent {
-    background-color: hsl(var(--accent));
+    background-color: hsl(30, 80%, 50%);
     color: white;
+    border-radius: 8px;
+    padding: 12px 24px;
+    font-weight: 600;
+    transition: all 200ms ease-in-out;
   }
-
+  
   .btn-accent:hover {
     background-color: hsl(30, 80%, 45%);
-  }
-
-  .btn-secondary {
-    background-color: hsl(var(--surface));
-    color: hsl(var(--foreground));
-    border: 1px solid hsl(var(--border));
-  }
-
-  .btn-secondary:hover {
-    background-color: hsl(220, 20%, 20%);
+    transform: translateY(-1px);
   }
 }

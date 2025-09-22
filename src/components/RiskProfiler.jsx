@@ -1,284 +1,301 @@
 import React, { useState } from 'react'
-import { Shield, TrendingUp, AlertTriangle, CheckCircle } from 'lucide-react'
-import { useUserStore } from '../stores/userStore'
+import { useApp } from '../context/AppContext'
+import { Shield, TrendingUp, AlertTriangle, CheckCircle, User, Settings } from 'lucide-react'
 
-const riskQuestions = [
-  {
-    id: 'experience',
-    question: 'How much experience do you have with prediction markets?',
-    options: [
-      { value: 'beginner', label: 'Beginner - Less than 6 months', risk: 1 },
-      { value: 'intermediate', label: 'Intermediate - 6 months to 2 years', risk: 2 },
-      { value: 'experienced', label: 'Experienced - 2+ years', risk: 3 }
-    ]
-  },
-  {
-    id: 'investment_percentage',
-    question: 'What percentage of your investment portfolio would you allocate to prediction markets?',
-    options: [
-      { value: 'conservative', label: 'Less than 5% - Very conservative', risk: 1 },
-      { value: 'moderate', label: '5-15% - Moderate allocation', risk: 2 },
-      { value: 'aggressive', label: '15%+ - Aggressive allocation', risk: 3 }
-    ]
-  },
-  {
-    id: 'loss_tolerance',
-    question: 'How would you react to a 20% loss in your prediction market portfolio?',
-    options: [
-      { value: 'exit', label: 'Exit immediately to prevent further losses', risk: 1 },
-      { value: 'reduce', label: 'Reduce position size and reassess strategy', risk: 2 },
-      { value: 'hold', label: 'Hold or increase position if fundamentals remain strong', risk: 3 }
-    ]
-  },
-  {
-    id: 'time_horizon',
-    question: 'What is your typical investment time horizon for prediction markets?',
-    options: [
-      { value: 'short', label: 'Short-term - Days to weeks', risk: 2 },
-      { value: 'medium', label: 'Medium-term - Weeks to months', risk: 2 },
-      { value: 'long', label: 'Long-term - Months to years', risk: 1 }
-    ]
-  },
-  {
-    id: 'volatility_comfort',
-    question: 'How comfortable are you with high volatility investments?',
-    options: [
-      { value: 'uncomfortable', label: 'Very uncomfortable - Prefer stable returns', risk: 1 },
-      { value: 'somewhat', label: 'Somewhat comfortable - Can handle moderate swings', risk: 2 },
-      { value: 'comfortable', label: 'Very comfortable - Volatility creates opportunity', risk: 3 }
-    ]
-  }
-]
+const RiskProfiler = () => {
+  const { user, setUser } = useApp()
+  const [currentStep, setCurrentStep] = useState(0)
+  const [responses, setResponses] = useState({})
+  const [isUpdating, setIsUpdating] = useState(false)
 
-export function RiskProfiler() {
-  const { user, updateRiskProfile } = useUserStore()
-  const [answers, setAnswers] = useState(user?.riskProfile?.answers || {})
-  const [isComplete, setIsComplete] = useState(false)
+  const questions = [
+    {
+      id: 'experience',
+      question: 'How much experience do you have with prediction markets?',
+      options: [
+        { value: 'beginner', label: 'Beginner (Less than 1 year)', risk: 1 },
+        { value: 'intermediate', label: 'Intermediate (1-3 years)', risk: 2 },
+        { value: 'advanced', label: 'Advanced (3+ years)', risk: 3 }
+      ]
+    },
+    {
+      id: 'capital',
+      question: 'What percentage of your portfolio are you comfortable allocating to prediction markets?',
+      options: [
+        { value: 'low', label: 'Less than 10%', risk: 1 },
+        { value: 'medium', label: '10-25%', risk: 2 },
+        { value: 'high', label: 'More than 25%', risk: 3 }
+      ]
+    },
+    {
+      id: 'volatility',
+      question: 'How do you react to significant portfolio losses?',
+      options: [
+        { value: 'conservative', label: 'I would immediately reduce my positions', risk: 1 },
+        { value: 'moderate', label: 'I would review and adjust my strategy', risk: 2 },
+        { value: 'aggressive', label: 'I would hold and potentially increase positions', risk: 3 }
+      ]
+    },
+    {
+      id: 'timeframe',
+      question: 'What is your typical investment timeframe?',
+      options: [
+        { value: 'short', label: 'Short-term (Days to weeks)', risk: 2 },
+        { value: 'medium', label: 'Medium-term (Weeks to months)', risk: 2 },
+        { value: 'long', label: 'Long-term (Months to years)', risk: 1 }
+      ]
+    }
+  ]
 
-  const handleAnswerChange = (questionId, answer) => {
-    setAnswers(prev => ({ ...prev, [questionId]: answer }))
+  const handleResponse = (questionId, option) => {
+    setResponses(prev => ({
+      ...prev,
+      [questionId]: option
+    }))
   }
 
   const calculateRiskProfile = () => {
-    const totalQuestions = riskQuestions.length
-    const answeredQuestions = Object.keys(answers).length
-    
-    if (answeredQuestions < totalQuestions) {
-      return null
-    }
+    const totalRisk = Object.values(responses).reduce((sum, response) => sum + response.risk, 0)
+    const avgRisk = totalRisk / questions.length
 
-    const totalRiskScore = Object.entries(answers).reduce((sum, [questionId, answer]) => {
-      const question = riskQuestions.find(q => q.id === questionId)
-      const option = question?.options.find(opt => opt.value === answer)
-      return sum + (option?.risk || 0)
-    }, 0)
+    if (avgRisk <= 1.5) return 'conservative'
+    if (avgRisk <= 2.5) return 'moderate'
+    return 'aggressive'
+  }
 
-    const averageRisk = totalRiskScore / totalQuestions
-    
-    let tolerance, description, recommendations
-    
-    if (averageRisk <= 1.5) {
-      tolerance = 'Low'
-      description = 'Conservative investor who prioritizes capital preservation over high returns'
-      recommendations = [
-        'Focus on lower volatility markets',
-        'Use smaller position sizes',
-        'Implement strict stop-loss orders',
-        'Diversify across multiple uncorrelated markets'
-      ]
-    } else if (averageRisk <= 2.5) {
-      tolerance = 'Medium'
-      description = 'Balanced investor comfortable with moderate risk for reasonable returns'
-      recommendations = [
-        'Balance between growth and stability',
-        'Use moderate position sizing',
-        'Implement dynamic hedging strategies',
-        'Monitor portfolio correlation regularly'
-      ]
+  const handleNext = () => {
+    if (currentStep < questions.length - 1) {
+      setCurrentStep(currentStep + 1)
     } else {
-      tolerance = 'High'
-      description = 'Aggressive investor willing to accept high risk for potentially high returns'
-      recommendations = [
-        'Can handle higher volatility positions',
-        'Use larger position sizes cautiously',
-        'Implement sophisticated hedging strategies',
-        'Focus on high-conviction trades'
-      ]
-    }
-
-    return {
-      tolerance,
-      score: averageRisk,
-      description,
-      recommendations,
-      answers
+      updateRiskProfile()
     }
   }
 
-  const handleSubmit = () => {
-    const profile = calculateRiskProfile()
-    if (profile) {
-      updateRiskProfile(profile)
-      setIsComplete(true)
+  const handlePrevious = () => {
+    if (currentStep > 0) {
+      setCurrentStep(currentStep - 1)
     }
   }
 
-  const riskProfile = calculateRiskProfile()
-  const canSubmit = Object.keys(answers).length === riskQuestions.length
+  const updateRiskProfile = async () => {
+    setIsUpdating(true)
+    
+    // Simulate API call
+    await new Promise(resolve => setTimeout(resolve, 1000))
+    
+    const newRiskProfile = calculateRiskProfile()
+    setUser(prev => ({
+      ...prev,
+      riskProfile: newRiskProfile
+    }))
+    
+    setIsUpdating(false)
+    setCurrentStep(questions.length) // Show results
+  }
+
+  const getRiskProfileColor = (profile) => {
+    switch (profile) {
+      case 'conservative':
+        return 'text-blue-400 bg-blue-900/20'
+      case 'moderate':
+        return 'text-yellow-400 bg-yellow-900/20'
+      case 'aggressive':
+        return 'text-red-400 bg-red-900/20'
+      default:
+        return 'text-gray-400 bg-gray-900/20'
+    }
+  }
+
+  const getRiskProfileDescription = (profile) => {
+    switch (profile) {
+      case 'conservative':
+        return 'You prefer stable, low-risk strategies with predictable returns. Your hedging strategies will focus on capital preservation.'
+      case 'moderate':
+        return 'You balance risk and reward, accepting moderate volatility for potentially higher returns. Your strategies will be well-balanced.'
+      case 'aggressive':
+        return 'You are comfortable with high volatility and risk for potentially higher returns. Your strategies will be more dynamic and opportunistic.'
+      default:
+        return ''
+    }
+  }
+
+  if (currentStep >= questions.length) {
+    // Results page
+    const riskProfile = user.riskProfile
+    
+    return (
+      <div className="space-y-8">
+        <div className="text-center space-y-4">
+          <h1 className="text-5xl font-bold text-text-primary">
+            Risk Profile Complete
+          </h1>
+          <p className="text-xl text-text-muted max-w-3xl mx-auto">
+            Your personalized risk profile has been updated and will be used to tailor your hedging strategies.
+          </p>
+        </div>
+
+        <div className="max-w-2xl mx-auto">
+          <div className="card p-8 text-center">
+            <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-primary/20 flex items-center justify-center">
+              <CheckCircle className="w-10 h-10 text-primary" />
+            </div>
+            
+            <h2 className="text-3xl font-bold text-text-primary mb-4">
+              Your Risk Profile
+            </h2>
+            
+            <div className={`inline-block px-6 py-3 rounded-full text-lg font-semibold mb-6 ${getRiskProfileColor(riskProfile)}`}>
+              {riskProfile.toUpperCase()}
+            </div>
+            
+            <p className="text-text-muted text-lg mb-8">
+              {getRiskProfileDescription(riskProfile)}
+            </p>
+            
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+              <div className="text-center">
+                <Shield className="w-8 h-8 text-blue-400 mx-auto mb-2" />
+                <h4 className="font-semibold text-text-primary mb-1">Risk Management</h4>
+                <p className="text-text-muted text-sm">
+                  {riskProfile === 'conservative' ? 'High' : riskProfile === 'moderate' ? 'Balanced' : 'Flexible'}
+                </p>
+              </div>
+              
+              <div className="text-center">
+                <TrendingUp className="w-8 h-8 text-accent mx-auto mb-2" />
+                <h4 className="font-semibold text-text-primary mb-1">Return Target</h4>
+                <p className="text-text-muted text-sm">
+                  {riskProfile === 'conservative' ? 'Stable' : riskProfile === 'moderate' ? 'Moderate' : 'High'}
+                </p>
+              </div>
+              
+              <div className="text-center">
+                <AlertTriangle className="w-8 h-8 text-yellow-400 mx-auto mb-2" />
+                <h4 className="font-semibold text-text-primary mb-1">Volatility</h4>
+                <p className="text-text-muted text-sm">
+                  {riskProfile === 'conservative' ? 'Low' : riskProfile === 'moderate' ? 'Medium' : 'High'}
+                </p>
+              </div>
+            </div>
+            
+            <button
+              onClick={() => {
+                setCurrentStep(0)
+                setResponses({})
+              }}
+              className="btn-primary"
+            >
+              Retake Assessment
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  const question = questions[currentStep]
+  const isAnswered = responses[question.id]
 
   return (
     <div className="space-y-8">
-      <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-foreground">Risk Profile Assessment</h2>
-        <div className="text-sm text-muted-foreground">
-          {Object.keys(answers).length} / {riskQuestions.length} questions answered
-        </div>
+      {/* Header */}
+      <div className="text-center space-y-4">
+        <h1 className="text-5xl font-bold text-text-primary">
+          Risk Profile Assessment
+        </h1>
+        <p className="text-xl text-text-muted max-w-3xl mx-auto">
+          Help us understand your risk tolerance to create personalized hedging strategies tailored to your preferences.
+        </p>
       </div>
 
-      {isComplete && riskProfile && (
-        <div className="card border-2 border-green-500/20 bg-green-500/5">
-          <div className="flex items-center space-x-3 mb-6">
-            <CheckCircle className="w-8 h-8 text-green-500" />
+      {/* Current Profile */}
+      <div className="card p-6">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <User className="w-6 h-6 text-accent" />
             <div>
-              <h3 className="text-lg font-semibold text-foreground">Profile Updated Successfully</h3>
-              <p className="text-sm text-muted-foreground">
-                Your AI strategies will now be tailored to your risk tolerance
+              <h3 className="text-lg font-semibold text-text-primary">Current Profile</h3>
+              <p className="text-text-muted">
+                Risk Level: <span className={`font-medium ${getRiskProfileColor(user.riskProfile).split(' ')[0]}`}>
+                  {user.riskProfile.charAt(0).toUpperCase() + user.riskProfile.slice(1)}
+                </span>
               </p>
             </div>
           </div>
+          <Settings className="w-6 h-6 text-text-muted" />
         </div>
-      )}
-
-      {/* Current Risk Profile Display */}
-      {user?.riskProfile && (
-        <div className="card">
-          <h3 className="text-lg font-semibold text-foreground mb-6">Current Risk Profile</h3>
-          
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-            <div className="text-center">
-              <div className="w-16 h-16 mx-auto mb-3 rounded-full bg-primary/20 flex items-center justify-center">
-                <Shield className="w-8 h-8 text-primary" />
-              </div>
-              <div className="text-xl font-bold text-foreground">
-                {user.riskProfile.tolerance}
-              </div>
-              <div className="text-sm text-muted-foreground">Risk Tolerance</div>
-            </div>
-            
-            <div className="text-center">
-              <div className="w-16 h-16 mx-auto mb-3 rounded-full bg-accent/20 flex items-center justify-center">
-                <TrendingUp className="w-8 h-8 text-accent" />
-              </div>
-              <div className="text-xl font-bold text-foreground">
-                {user.riskProfile.score.toFixed(1)}/3.0
-              </div>
-              <div className="text-sm text-muted-foreground">Risk Score</div>
-            </div>
-            
-            <div className="text-center">
-              <div className="w-16 h-16 mx-auto mb-3 rounded-full bg-yellow-500/20 flex items-center justify-center">
-                <AlertTriangle className="w-8 h-8 text-yellow-500" />
-              </div>
-              <div className="text-xl font-bold text-foreground">Enabled</div>
-              <div className="text-sm text-muted-foreground">AI Optimization</div>
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            <div>
-              <h4 className="font-medium text-foreground mb-2">Profile Description</h4>
-              <p className="text-sm text-muted-foreground">{user.riskProfile.description}</p>
-            </div>
-
-            <div>
-              <h4 className="font-medium text-foreground mb-2">Tailored Recommendations</h4>
-              <ul className="space-y-2">
-                {user.riskProfile.recommendations.map((rec, index) => (
-                  <li key={index} className="flex items-start space-x-2">
-                    <div className="w-2 h-2 bg-accent rounded-full mt-2 flex-shrink-0" />
-                    <span className="text-sm text-muted-foreground">{rec}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Risk Assessment Questions */}
-      <div className="card">
-        <h3 className="text-lg font-semibold text-foreground mb-6">
-          {user?.riskProfile ? 'Update Risk Assessment' : 'Complete Risk Assessment'}
-        </h3>
-        
-        <div className="space-y-8">
-          {riskQuestions.map((question, index) => (
-            <div key={question.id}>
-              <h4 className="font-medium text-foreground mb-4">
-                {index + 1}. {question.question}
-              </h4>
-              
-              <div className="space-y-3">
-                {question.options.map((option) => (
-                  <label
-                    key={option.value}
-                    className="flex items-center space-x-3 p-3 rounded-lg border border-border hover:border-border/60 cursor-pointer transition-colors"
-                  >
-                    <input
-                      type="radio"
-                      name={question.id}
-                      value={option.value}
-                      checked={answers[question.id] === option.value}
-                      onChange={(e) => handleAnswerChange(question.id, e.target.value)}
-                      className="w-4 h-4 text-primary"
-                    />
-                    <span className="text-sm text-foreground">{option.label}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {canSubmit && (
-          <div className="mt-8 pt-6 border-t border-border">
-            <button
-              onClick={handleSubmit}
-              className="btn btn-primary flex items-center space-x-2"
-            >
-              <Shield className="w-4 h-4" />
-              <span>Update Risk Profile</span>
-            </button>
-          </div>
-        )}
       </div>
 
-      {/* Risk Profile Preview */}
-      {riskProfile && canSubmit && !isComplete && (
-        <div className="card">
-          <h3 className="text-lg font-semibold text-foreground mb-6">Profile Preview</h3>
+      {/* Progress */}
+      <div className="max-w-2xl mx-auto">
+        <div className="flex items-center justify-between mb-4">
+          <span className="text-text-muted text-sm">
+            Question {currentStep + 1} of {questions.length}
+          </span>
+          <span className="text-text-muted text-sm">
+            {Math.round(((currentStep + 1) / questions.length) * 100)}% Complete
+          </span>
+        </div>
+        <div className="w-full bg-gray-700 rounded-full h-2">
+          <div 
+            className="bg-primary h-2 rounded-full transition-all duration-500"
+            style={{ width: `${((currentStep + 1) / questions.length) * 100}%` }}
+          />
+        </div>
+      </div>
+
+      {/* Question */}
+      <div className="max-w-2xl mx-auto">
+        <div className="card p-8">
+          <h2 className="text-2xl font-semibold text-text-primary mb-8">
+            {question.question}
+          </h2>
           
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <div className="text-2xl font-bold text-foreground mb-2">
-                {riskProfile.tolerance} Risk
-              </div>
-              <p className="text-sm text-muted-foreground">{riskProfile.description}</p>
-            </div>
+          <div className="space-y-4">
+            {question.options.map((option, index) => (
+              <button
+                key={index}
+                onClick={() => handleResponse(question.id, option)}
+                className={`w-full p-4 text-left rounded-lg border-2 transition-all ${
+                  isAnswered?.value === option.value
+                    ? 'border-primary bg-primary/10 text-primary'
+                    : 'border-gray-600 bg-surface text-text-primary hover:border-gray-500'
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+          
+          {/* Navigation */}
+          <div className="flex items-center justify-between mt-8">
+            <button
+              onClick={handlePrevious}
+              disabled={currentStep === 0}
+              className="bg-gray-700 hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed text-white px-6 py-3 rounded-md font-medium transition-colors"
+            >
+              Previous
+            </button>
             
-            <div>
-              <h4 className="font-medium text-foreground mb-3">Key Recommendations</h4>
-              <ul className="space-y-1">
-                {riskProfile.recommendations.slice(0, 3).map((rec, index) => (
-                  <li key={index} className="text-sm text-muted-foreground">
-                    • {rec}
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <button
+              onClick={handleNext}
+              disabled={!isAnswered || isUpdating}
+              className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
+            >
+              {isUpdating ? (
+                <>
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <span>Updating...</span>
+                </>
+              ) : (
+                <span>{currentStep === questions.length - 1 ? 'Complete Assessment' : 'Next'}</span>
+              )}
+            </button>
           </div>
         </div>
-      )}
+      </div>
     </div>
   )
 }
+
+export default RiskProfiler
